@@ -231,7 +231,7 @@ export function projectFromAi(text) {
   if (!a || a.format || !Array.isArray(a.slides)) return null;
   const slides = a.slides.slice(0, 60).filter((s) => s && typeof s === 'object').map((s) => {
     const points = lines(s.points ?? s.bullets);
-    return { title: line(s.title), mode: points.length ? 'bullets' : 'text', body: points.join('\n') || plain(s.text ?? s.body), notes: plain(s.notes), imageHint: line(s.image), split: !!line(s.image) };
+    return { title: line(s.title), mode: points.length ? 'bullets' : 'text', body: points.join('\n') || plain(s.text ?? s.body), notes: plain(s.notes), imageHint: line(s.image) };
   }).filter((s) => s.title || s.body);
   if (!slides.length) return null;
 
