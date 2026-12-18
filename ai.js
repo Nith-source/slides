@@ -75,6 +75,39 @@ async function docxText(file) {
     .join('\n');
 }
 
+/** The lines of every slide of a PowerPoint file in order, with the speaker notes. */
+async function pptxSlides(file) {
+  await loadLibrary();
+  const zip = await window.JSZip.loadAsync(file);
+  const read = async (name) => new DOMParser().parseFromString(await zip.file(name).async('string'), 'text/xml');
+  const paragraphs = (el) => [...el.getElementsByTagName('a:p')]
+    .map((p) => [...p.getElementsByTagName('a:t')].map((t) => t.textContent).join('').trim()).filter(Boolean);
+  const num = (name) => +name.match(/(\d+)\.xml$/)[1];
+  const slides = [];
+  for (const slide of zip.file(/^ppt\/slides\/slide\d+\.xml$/).sort((a, b) => num(a.name) - num(b.name))) {
+    const rels = zip.file(slide.name.replace('slides/', 'slides/_rels/') + '.rels');
+    const target = rels && (await rels.async('string')).match(/Target="\.\.\/notesSlides\/(notesSlide\d+\.xml)"/)?.[1];
+    // Only the notes text box: the other boxes of a notes page hold the slide picture and its number.
+    const notes = target ? [...(await read(`ppt/notesSlides/${target}`)).getElementsByTagName('p:sp')]
+      .filter((sp) => sp.getElementsByTagName('p:ph')[0]?.getAttribute('type') === 'body').flatMap(paragraphs) : [];
+    slides.push({ lines: paragraphs(await read(slide.name)), notes: notes.join('\n') });
+  }
+  return slides;
+}
+
+async function pptxText(file) {
+  return (await pptxSlides(file)).map((s) => s.lines.join('\n')).join('\n');
+}
+
+/** A PowerPoint file as an AI answer, so «استيراد مشروع» opens it like one: the first slide is the cover. */
+export async function pptxAnswer(file) {
+  const [cover, ...slides] = (await pptxSlides(file)).filter((s) => s.lines.length);
+  return JSON.stringify({
+    title: cover?.lines[0], subtitle: cover?.lines[1],
+    slides: slides.map((s) => ({ title: s.lines[0], points: s.lines.slice(1), notes: s.notes })),
+  });
+}
+
 async function plainText(file) {
   const bytes = await file.arrayBuffer();
   try {
@@ -84,11 +117,11 @@ async function plainText(file) {
   }
 }
 
-/** The text of a PDF, Word or text file; '' when the file itself must be attached (scanned pages, pictures). */
+/** The text of a PDF, Word, PowerPoint or text file; '' when the file itself must be attached (scanned pages, pictures). */
 export async function researchText(file) {
   if (file.size > 20e6) return '';
   try {
-    const text = /\.pdf$/i.test(file.name) ? await pdfText(file) : /\.docx$/i.test(file.name) ? await docxText(file) : /\.(txt|md)$/i.test(file.name) ? await plainText(file) : '';
+    const text = /\.pdf$/i.test(file.name) ? await pdfText(file) : /\.docx$/i.test(file.name) ? await docxText(file) : /\.pptx$/i.test(file.name) ? await pptxText(file) : /\.(txt|md)$/i.test(file.name) ? await plainText(file) : '';
     const tidy = clean(text).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
     return tidy.length < 200 && /\.pdf$/i.test(file.name) ? '' : tidy; // a scanned PDF holds a few stray words at most
   } catch (e) {

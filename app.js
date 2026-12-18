@@ -9,7 +9,7 @@ import {
 import { canShare, download, fileName, native, share } from './export.js';
 import { buildDeck } from './slides.js';
 import { drawSlide } from './preview.js';
-import { openAi, projectFromAi } from './ai.js';
+import { openAi, projectFromAi, pptxAnswer } from './ai.js';
 import { aboutPage } from './about.js';
 import { closeEditor, editorKeys, openEditor, showSelection } from './editor.js';
 
@@ -182,7 +182,7 @@ function renderHome() {
       homeTile('violet wide', 'ai', T.ai, () => openAi(importText)),
       homeTile('green', 'add', T.newProject, () => create(createProject())),
       homeTile('blue', 'slides', T.demo, () => create(normalize(SAMPLE))),
-      h('button', { type: 'button', class: 'small-tile', onclick: () => pickFile('', async (file) => importText(await file.text())) }, icon('upload'), h('span', {}, T.importProject)),
+      h('button', { type: 'button', class: 'small-tile', onclick: () => pickFile('', async (file) => importText(/\.pptx$/i.test(file.name) ? await pptxAnswer(file).catch(() => '') : await file.text())) }, icon('upload'), h('span', {}, T.importProject)),
       h('button', { type: 'button', class: 'small-tile', onclick: openHelp }, icon('help'), h('span', {}, T.help))),
     projects.length ? h('ul', { class: 'projects' }, projects.map(projectRow)) : h('p', { class: 'empty' }, T.noProjects),
   );
