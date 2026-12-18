@@ -1,7 +1,7 @@
 /** Everything written on the «حولنا» page. To change the page, change only this file. */
 
 /** build_release.ps1 writes the version from native/pubspec.yaml here. */
-export const VERSION = '1.7.3';
+export const VERSION = '1.7.4';
 
 export const ABOUT = {
   slogan: 'وقتك للبحث، والتنسيق علينا.',

@@ -2,7 +2,7 @@
  * Offline support: every file is stored on the first visit and served from there.
  * AFTER CHANGING ANY FILE: raise VERSION, otherwise phones keep the old copy.
  */
-const VERSION = '1.7.3-16641e5269db';
+const VERSION = '1.7.4-42ffe7c78415';
 
 const CACHE = `presentation-builder-${VERSION}`;
 const FILES = [

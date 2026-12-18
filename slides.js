@@ -268,8 +268,7 @@ function coverSlide(p, tpl, deckDir) {
   if (supervisor) {
     const [x, y, w, h] = L.sup;
     s.text([x, y, w, 0.4], [words.sup], { name: 'Supervisor label', color: L.supC || L.c, size: 16, align: 'side' });
-    const full = [oneLine(c.supTitle), supervisor].filter(Boolean).join(' ');
-    if (!s.text([x, y + 0.42, w, h - 0.42], [full], { name: 'Supervisor', color: L.supStrong || L.strong, bold: true, max: 22, min: 13, align: 'side' }).ok) s.fail(T.longCover);
+    if (!s.text([x, y + 0.42, w, h - 0.42], [supervisor], { name: 'Supervisor', color: L.supStrong || L.strong, bold: true, max: 22, min: 13, align: 'side' }).ok) s.fail(T.longCover);
   }
   const year = oneLine(c.year);
   if (year && !s.text(L.year, [year], { name: 'Academic year', color: L.supC || L.c, max: 16, min: 11, align: 'side' }).ok) s.fail(T.longCover);

@@ -28,7 +28,6 @@ const imageRef = (v) =>
   v && typeof v.id === 'string' && v.w > 0 && v.h > 0 ? { id: v.id, w: Number(v.w), h: Number(v.h) } : null;
 const templateIds = TEMPLATES.map((t) => t.id);
 export const SIZES = [20, 22, 24, 26, 28, 32];
-export const SUP_TITLES = ['د.', 'أ.د.', 'أ.م.د.', 'م.د.', 'م.', 'م.م.', ''];
 
 export const newSlide = (v = {}) => ({
   id: str(v.id) || newId(),
@@ -59,8 +58,7 @@ export function normalize(v) {
       title: str(c.title),
       subtitle: str(c.subtitle),
       participants: Array.isArray(c.participants) ? c.participants.map((x) => str(x)) : [''],
-      supTitle: str(c.supTitle, SUP_TITLES[0]),
-      supervisor: str(c.supervisor),
+      supervisor: str(c.supervisor) && [str(c.supTitle), str(c.supervisor)].filter(Boolean).join(' '), // the old separate title joins the name
       university: str(c.university),
       college: str(c.college),
       department: str(c.department),

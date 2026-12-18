@@ -2,7 +2,7 @@
 import { T } from './strings.js';
 import { button, dialog, h, icon, pickFile } from './ui.js';
 import { buildDeck, clean, detectDir, splitSentences } from './slides.js';
-import { createProject, newSlide, normalize, SUP_TITLES } from './storage.js';
+import { createProject, newSlide, normalize } from './storage.js';
 import { copy, loadLibrary, paste } from './export.js';
 
 // ---------------------------------------------------------------- the research file
@@ -274,8 +274,7 @@ export function projectFromAi(text) {
   if (students.length) p.cover.participants = students;
   const supervisor = line(a.supervisor);
   if (supervisor) {
-    p.cover.supTitle = [...SUP_TITLES].sort((x, y) => y.length - x.length).find((t) => supervisor.startsWith(t));
-    p.cover.supervisor = supervisor.slice(p.cover.supTitle.length).trim();
+    p.cover.supervisor = supervisor;
   }
   const references = lines(a.references);
   p.options.refs = references.length > 0;

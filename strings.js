@@ -117,7 +117,6 @@ export const T = {
   participant: (n) => `اسم المشارك ${n}`,
   addParticipant: 'إضافة اسم',
   supervisor: 'إشراف',
-  supTitle: 'اللقب العلمي',
   supName: 'اسم المشرف',
   institution: 'الجامعة والقسم',
   institutionHint: 'تُحفظ هذه البيانات لعروضك القادمة',

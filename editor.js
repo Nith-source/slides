@@ -6,7 +6,7 @@ import { T } from './strings.js';
 import { TEMPLATES } from './templates.js';
 import { SAMPLE } from './sample.js';
 import { button, dialog, h, icon, iconButton, pickFile, toast } from './ui.js';
-import { SIZES, SUP_TITLES, addImage, images, newSlide, normalize, projectName, rememberDefaults, saveProject } from './storage.js';
+import { SIZES, addImage, images, newSlide, normalize, projectName, rememberDefaults, saveProject } from './storage.js';
 import { VARIANTS, buildDeck, detectDir, splitSentences } from './slides.js';
 import { drawSlide } from './preview.js';
 import { buildPptx, canShare, downloadAll, share } from './export.js';
@@ -385,7 +385,6 @@ function coverForm() {
     h('section', { class: 'card' }, field(T.title, input(cover, 'title', { multiline: 2, required: true })), field(T.subtitle, input(cover, 'subtitle'))),
     section(T.participants, people.map(person), button(T.addParticipant, addName, { icon: 'add' })),
     section(T.supervisor, h('div', { class: 'row' },
-      select(T.supTitle, [...new Set([...SUP_TITLES, project.cover.supTitle])].map((v) => [v, v || '—']), project.cover.supTitle, (v) => change((p) => (p.cover.supTitle = v))),
       input(cover, 'supervisor', { 'aria-label': T.supName, placeholder: T.supName }))),
     section(T.institution, h('small', {}, T.institutionHint),
       field(T.university, input(cover, 'university', unit)), field(T.college, input(cover, 'college', unit)),
