@@ -47,6 +47,42 @@ const stars = (y, size, color) => Array.from({ length: 13 }, (_, i) => ['star', 
 // Binder holes down the edge.
 const rings = (x, color = 'bg') => Array.from({ length: 8 }, (_, i) => ['ellipse', x, 0.4 + i * 0.92, 0.28, 0.28, color]);
 
+// A medical cross, from three rectangles that do not overlap (so it can be transparent).
+const cross = (x, y, size, color, opacity = 1) => {
+  const a = size / 3;
+  return [['rect', x + a, y, a, size, color, opacity], ['rect', x, y + a, a, a, color, opacity], ['rect', x + 2 * a, y + a, a, a, color, opacity]];
+};
+
+// A processor with pins on its four sides.
+const chip = (x, y, size, body, pin) => [
+  ...Array.from({ length: 5 }, (_, i) => {
+    const at = size * (0.14 + i * 0.16);
+    const [thick, long] = [size * 0.08, size * 0.16];
+    return [['rect', x + at, y - long, thick, long, pin], ['rect', x + at, y + size, thick, long, pin], ['rect', x - long, y + at, long, thick, pin], ['rect', x + size, y + at, long, thick, pin]];
+  }).flat(),
+  ['rect', x, y, size, size, body], ['frame', x + size * 0.16, y + size * 0.16, size * 0.68, size * 0.68, pin],
+];
+
+// A copper line that ends in a solder point. A negative length puts the point on the left.
+const trace = (x, y, length, color) => [['rect', Math.min(x, x + length), y, Math.abs(length), 0.05, color], ['ellipse', x + length - 0.1, y - 0.075, 0.2, 0.2, color]];
+
+// Chart columns standing on the line y.
+const columns = (x, y, width, heights, colors, opacity = 1) =>
+  heights.map((h, i) => ['rect', x + i * width * 1.35, y - h, width, h, colors[i % colors.length], opacity]);
+
+// Small stars in a night sky, inside the box.
+const sky = (x, y, w, h, count, color) => Array.from({ length: count }, (_, i) => {
+  const size = 0.04 + (i % 3) * 0.025;
+  return ['ellipse', x + ((i * 0.618) % 1) * w, y + ((i * 0.381 + 0.1) % 1) * h, size, size, color, 0.8];
+});
+
+// A setting sun with stripes in the colour of the sky.
+const sun = (x, y, size, color, back) => [['ellipse', x, y, size, size, color], ...[0, 1, 2, 3].map((i) => ['rect', x - 0.05, y + size * (0.5 + i * 0.13), size + 0.1, size * (0.02 + i * 0.013), back])];
+
+// A chain of diamonds, across or down.
+const chain = (x, y, size, count, colors, down) =>
+  Array.from({ length: count }, (_, i) => ['diamond', x + (down ? 0 : i * size), y + (down ? i * size : 0), size, size, colors[i % colors.length]]);
+
 export const TEMPLATES = [
   {
     id: 'navy',
@@ -726,6 +762,448 @@ export const TEMPLATES = [
       bg: 'primary', tc: 'primary', qc: 'text',
       d: [['rect', 3.05, 1.45, 7.4, 4.8, 'secondary'], ['rect', 2.9, 1.3, 7.4, 4.8, 'tint'], ['rect', 5.8, 1.05, 1.7, 0.5, 'accent', 0.8]],
       t: [3.2, 1.9, 6.8, 2.0], q: [3.2, 4.3, 6.8, 0.9],
+    },
+  },
+
+  {
+    id: 'circuit',
+    name: 'لوحة إلكترونية',
+    fonts: { head: 'Tahoma', body: 'Tahoma' },
+    colors: {
+      primary: '14532F', secondary: '2E9E63', accent: 'F2B632', bg: '08210F', tint: '0F3119',
+      text: 'E9F7EE', muted: 'A6C9B2', onPrimary: 'F5FFF8', soft: '2C6B43',
+    },
+    cover: {
+      bg: 'bg',
+      d: [
+        ...[0, 1, 2, 3, 4].flatMap((i) => trace(3.7, 3.03 + i * 0.4, [0.9, 1.5, 0.6, 1.5, 0.9][i], 'soft')),
+        ...[0, 2, 4].flatMap((i) => trace(0.9, 3.03 + i * 0.4, [-0.7, 0, -0.45, 0, -0.7][i], 'soft')),
+        ['rect', 1.67, 0, 0.05, 2.3, 'soft'], ['rect', 2.47, 0.0, 0.05, 2.3, 'soft'], ['rect', 1.67, 5.4, 0.05, 2.1, 'soft'], ['rect', 2.47, 5.4, 0.05, 2.1, 'soft'],
+        ...chip(1.05, 2.6, 2.5, 'primary', 'accent'),
+        ['rect', 10.0, 4.42, 2.5, 0.06, 'accent'],
+      ],
+      align: 'start', tc: 'onPrimary', c: 'muted', strong: 'text',
+      inst: [5.4, 0.45, 7.1, 1.25], logo: [1.65, 3.2, 1.3, 1.3],
+      title: [5.4, 1.95, 7.1, 1.65], sub: [5.4, 3.65, 7.1, 0.65],
+      names: [8.0, 4.75, 4.5, 2.3], sup: [5.0, 4.95, 2.8, 1.2], year: [5.0, 6.5, 2.8, 0.45],
+    },
+    variants: {
+      A: {
+        bg: 'bg', tc: 'onPrimary', img: 'end',
+        d: [...chip(11.85, 0.45, 0.8, 'primary', 'accent'), ...trace(11.5, 1.5, -9.8, 'accent'), ['rect', 0, 7.42, 13.333, 0.08, 'secondary']],
+        t: [1.6, 0.3, 9.9, 1.05], b: [0.9, 1.8, 11.7, 4.9],
+      },
+      B: {
+        bg: 'tint', tc: 'accent', img: 'start',
+        cards: { as: 'grid', fill: 'bg', line: 'secondary', chip: 'rect', chipColor: 'accent', chipText: 'bg' },
+        d: [...trace(13.333, 0.55, -0.9, 'secondary'), ...trace(13.333, 0.85, -0.5, 'accent'), ...trace(13.333, 1.15, -0.9, 'secondary')],
+        t: [1.6, 0.3, 10.6, 1.05], b: [0.8, 1.7, 11.75, 4.95],
+      },
+      C: {
+        bg: 'bg', tc: 'onPrimary', img: 'top',
+        d: [...chip(9.3, 1.75, 3.4, 'primary', 'accent').slice(0, -1), ['rect', 10.98, 5.69, 0.05, 1.81, 'secondary'], ['rect', 10.98, 0, 0.05, 1.21, 'secondary']],
+        t: [9.55, 2.0, 2.9, 2.9], b: [0.7, 0.8, 7.7, 5.9], f: [1.7, 6.95, 6.9, 0.35],
+      },
+      D: {
+        bg: 'primary', tc: 'onPrimary', bc: 'onPrimary', fc: 'onPrimary', img: 'end',
+        d: [['rect', 12.85, 0, 0.483, 7.5, 'bg'], ...Array.from({ length: 12 }, (_, i) => ['rect', 12.75, 0.25 + i * 0.6, 0.35, 0.3, 'accent']), ['rect', 1.6, 1.42, 10.8, 0.04, 'accent']],
+        t: [1.6, 0.3, 10.8, 1.05], b: [1.0, 1.8, 11.3, 4.9], f: [3.2, 6.95, 9.1, 0.35],
+      },
+    },
+    toc: {
+      bg: 'bg', tc: 'accent', chip: 'rect', chipColor: 'accent', chipText: 'bg',
+      d: [...trace(13.333, 1.45, -11.7, 'secondary'), ['rect', 0, 7.42, 13.333, 0.08, 'accent']],
+      t: [1.6, 0.3, 10.95, 1.05], b: [0.9, 1.85, 11.6, 4.8],
+    },
+    thanks: {
+      bg: 'bg', tc: 'onPrimary', qc: 'muted',
+      d: [
+        ...[0, 1, 2, 3, 4].flatMap((i) => [...trace(2.2, 1.6 + i * 1.02, [-1.6, -0.9, -2.0, -0.9, -1.6][i], 'secondary'), ...trace(11.1, 1.6 + i * 1.02, [1.6, 0.9, 2.0, 0.9, 1.6][i], 'secondary')]),
+        ['rect', 2.2, 1.2, 8.933, 5.0, 'primary'], ['frame', 2.45, 1.45, 8.433, 4.5, 'accent'],
+      ],
+      t: [2.7, 1.9, 7.933, 2.0], q: [2.7, 4.2, 7.933, 0.9],
+    },
+  },
+
+  {
+    id: 'medical',
+    name: 'طبي هادئ',
+    fonts: { head: 'Arial', body: 'Arial' },
+    colors: {
+      primary: '08566D', secondary: '55B5C8', accent: 'E4572E', bg: 'FFFFFF', tint: 'E9F5F8',
+      text: '14303A', muted: '48626C', onPrimary: 'FFFFFF', soft: 'BFE1E9',
+    },
+    cover: {
+      bg: 'bg',
+      d: [['rect', 0, 0, 4.4, 7.5, 'primary'], ...cross(-0.9, 3.7, 4.8, 'secondary', 0.35), ...cross(2.95, 2.5, 1.0, 'onPrimary'), ['rect', 4.4, 0, 0.1, 7.5, 'accent']],
+      align: 'start', tc: 'primary', c: 'muted', strong: 'text',
+      inst: [5.2, 0.45, 7.3, 1.25], logo: [0.6, 0.55, 1.4, 1.4],
+      title: [5.1, 1.95, 7.4, 1.75], sub: [5.1, 3.75, 7.4, 0.65],
+      names: [8.0, 4.75, 4.5, 2.3], sup: [5.1, 4.75, 2.8, 1.2], year: [5.1, 6.5, 2.8, 0.45],
+    },
+    variants: {
+      A: {
+        bg: 'bg', tc: 'primary', img: 'end',
+        d: [...cross(11.85, 0.42, 0.8, 'accent'), ['rect', 1.6, 1.42, 9.95, 0.04, 'secondary'], ['rect', 0, 7.38, 13.333, 0.12, 'primary']],
+        t: [1.6, 0.3, 9.95, 1.05], b: [0.8, 1.75, 11.85, 4.9],
+      },
+      B: {
+        bg: 'tint', tc: 'onPrimary', img: 'start',
+        cards: { as: 'rows', fill: 'bg', round: true, bar: 'secondary', chip: 'ellipse', chipColor: 'primary', chipText: 'onPrimary' },
+        d: [['round', 4.6, 0.35, 8.1, 0.98, 'primary'], ...cross(3.8, 0.58, 0.5, 'accent')],
+        t: [4.9, 0.35, 7.5, 0.98], b: [0.8, 1.75, 11.9, 4.85],
+      },
+      C: {
+        bg: 'bg', tc: 'onPrimary', img: 'top',
+        d: [['round', 9.3, 0.5, 3.55, 6.45, 'primary'], ...cross(10.475, 5.3, 1.2, 'secondary', 0.6)],
+        t: [9.6, 1.6, 2.95, 3.5], b: [0.7, 0.8, 8.1, 5.9], l: [10.6, 0.7, 0.9, 0.9], f: [1.7, 6.95, 7.1, 0.35],
+      },
+      D: {
+        bg: 'primary', tc: 'onPrimary', bc: 'onPrimary', fc: 'onPrimary', img: 'end',
+        d: [...cross(10.6, -1.3, 3.6, 'secondary', 0.25), ...cross(-1.0, 5.2, 3.0, 'secondary', 0.25), ['rect', 10.4, 1.42, 2.1, 0.07, 'soft']],
+        t: [1.6, 0.3, 10.9, 1.05], b: [1.2, 1.8, 11.3, 4.9], n: [2.2, 6.95, 0.9, 0.35], f: [3.6, 6.95, 9.0, 0.35],
+      },
+    },
+    toc: {
+      bg: 'tint', tc: 'primary', chip: 'ellipse', chipColor: 'primary', chipText: 'onPrimary',
+      d: [['rect', 0, 0, 0.35, 7.5, 'primary'], ...cross(11.85, 0.42, 0.8, 'accent'), ['rect', 1.6, 1.42, 9.95, 0.04, 'secondary']],
+      t: [1.6, 0.3, 9.95, 1.05], b: [0.9, 1.8, 11.6, 4.8],
+    },
+    thanks: {
+      bg: 'primary', tc: 'onPrimary', qc: 'soft',
+      d: [...cross(3.867, 0.95, 5.6, 'secondary', 0.25), ...cross(1.0, 5.4, 1.1, 'soft', 0.5), ...cross(11.3, 0.9, 1.1, 'soft', 0.5)],
+      t: [1.4, 2.1, 10.533, 2.0], q: [1.4, 4.5, 10.533, 0.9],
+    },
+  },
+
+  {
+    id: 'chart',
+    name: 'بيانات وأعمدة',
+    fonts: { head: 'Arial', body: 'Arial' },
+    colors: {
+      primary: '1B2A6B', secondary: '3F7AE0', accent: '14B8A0', bg: 'FFFFFF', tint: 'EDF2FD',
+      text: '1A2140', muted: '515D86', onPrimary: 'FFFFFF', soft: 'C4D4F5',
+    },
+    cover: {
+      bg: 'tint',
+      d: [
+        ...[1.5, 3.0, 4.5, 6.0].map((y) => ['rect', 0.5, y, 4.3, 0.015, 'soft']),
+        ...columns(0.6, 7.5, 0.62, [2.2, 3.1, 2.7, 4.3, 5.4], ['primary', 'secondary', 'accent']),
+        ['rect', 5.3, 4.5, 7.2, 0.03, 'soft'],
+      ],
+      align: 'start', tc: 'primary', c: 'muted', strong: 'text',
+      inst: [5.3, 0.45, 7.2, 1.25], logo: [0.6, 0.4, 1.3, 1.3],
+      title: [5.3, 1.95, 7.2, 1.7], sub: [5.3, 3.7, 7.2, 0.65],
+      names: [8.2, 4.75, 4.3, 2.3], sup: [5.3, 4.75, 2.8, 1.2], year: [5.3, 6.5, 2.8, 0.45],
+    },
+    variants: {
+      A: {
+        bg: 'bg', tc: 'primary', img: 'end',
+        d: [...columns(11.75, 1.38, 0.2, [0.35, 0.6, 0.48, 0.95], ['primary', 'secondary', 'accent']), ['rect', 0.8, 1.42, 11.95, 0.05, 'primary']],
+        t: [1.6, 0.25, 9.9, 1.05], b: [0.8, 1.8, 11.9, 4.9],
+      },
+      B: {
+        bg: 'tint', tc: 'primary', img: 'start',
+        cards: { as: 'cols', fill: 'bg', bar: 'accent', chip: 'rect', chipColor: 'secondary', chipText: 'bg' },
+        d: [['rect', 0, 6.85, 13.333, 0.65, 'bg'], ['rect', 0, 6.83, 13.333, 0.03, 'secondary'], ['rect', 12.75, 0.45, 0.14, 0.75, 'accent'], ['rect', 12.95, 0.45, 0.14, 0.75, 'secondary']],
+        t: [1.6, 0.3, 10.95, 1.05], b: [0.8, 1.7, 11.75, 4.85],
+      },
+      C: {
+        bg: 'bg', tc: 'onPrimary', img: 'top',
+        d: [['rect', 9.2, 0, 4.133, 7.5, 'primary'], ...columns(9.45, 7.5, 0.5, [0.7, 1.2, 0.95, 1.6, 2.1], ['secondary', 'accent'])],
+        t: [9.6, 1.3, 3.35, 3.7], b: [0.7, 0.8, 7.9, 5.9], l: [10.8, 0.3, 0.9, 0.9], f: [1.7, 6.95, 6.9, 0.35],
+      },
+      D: {
+        bg: 'primary', tc: 'onPrimary', bc: 'onPrimary', fc: 'soft', img: 'end',
+        d: [...[1.55, 2.85, 4.15, 5.45, 6.75].map((y) => ['rect', 0.6, y, 12.133, 0.012, 'secondary', 0.6]), ['rect', 12.8, 0.35, 0.12, 1.0, 'accent']],
+        t: [1.6, 0.3, 11.0, 1.05], b: [1.0, 1.75, 11.6, 4.85],
+      },
+    },
+    toc: {
+      bg: 'bg', tc: 'onPrimary', chip: 'rect', chipColor: 'secondary', chipText: 'bg',
+      d: [['rect', 0, 0, 13.333, 1.4, 'primary'], ...columns(11.6, 1.4, 0.24, [0.4, 0.7, 0.55, 1.05], ['secondary', 'accent'])],
+      t: [1.6, 0.15, 9.8, 1.05], b: [0.9, 1.85, 11.6, 4.8],
+    },
+    thanks: {
+      bg: 'primary', tc: 'onPrimary', qc: 'soft',
+      d: columns(0.35, 7.5, 0.7, [1.6, 1.1, 1.9, 1.3, 0.8, 1.2, 0.7, 1.0, 1.5, 1.1, 1.8, 1.4, 2.1, 1.7], ['secondary', 'accent'], 0.8),
+      t: [1.4, 1.2, 10.533, 1.9], q: [1.4, 3.5, 10.533, 0.9],
+    },
+  },
+
+  {
+    id: 'space',
+    name: 'فضاء ومدارات',
+    fonts: { head: 'Tahoma', body: 'Tahoma' },
+    colors: {
+      primary: '2A2166', secondary: '6B5BE0', accent: 'FF8E5E', bg: '0C0A24', tint: '161238',
+      text: 'F1EFFF', muted: 'B7B1DC', onPrimary: 'FFFFFF', soft: '4B4494',
+    },
+    cover: {
+      bg: 'bg',
+      d: [
+        ...sky(0.2, 0.2, 12.9, 7.1, 44, 'muted'),
+        ['ring', 2.917, 0, 7.5, 7.5, 'soft'], ['ring', 1.167, -1.75, 11.0, 11.0, 'primary'],
+        ['ellipse', 9.55, 0.75, 0.75, 0.75, 'accent'], ['ellipse', 2.6, 5.2, 1.1, 1.1, 'secondary'], ['ellipse', 0.9, 2.3, 0.4, 0.4, 'accent'],
+      ],
+      align: 'center', tc: 'onPrimary', c: 'muted', strong: 'text',
+      inst: [3.4, 0.45, 6.0, 1.2], logo: [0.7, 0.45, 1.3, 1.3],
+      title: [1.5, 1.95, 10.333, 1.55], sub: [1.5, 3.55, 10.333, 0.6],
+      names: [6.9, 4.6, 5.4, 2.3], sup: [3.9, 4.6, 2.9, 1.2], year: [3.9, 6.3, 2.9, 0.45],
+    },
+    variants: {
+      A: {
+        bg: 'bg', tc: 'onPrimary', img: 'end',
+        d: [...sky(1.7, 0.1, 10.0, 0.25, 9, 'muted'), ['ring', 11.75, 0.25, 1.15, 1.15, 'soft'], ['ellipse', 12.0, 0.5, 0.65, 0.65, 'accent'], ['ellipse', 11.72, 1.05, 0.22, 0.22, 'secondary'], ['rect', 7.5, 1.45, 4.0, 0.04, 'secondary']],
+        t: [1.6, 0.35, 9.9, 1.0], b: [0.9, 1.75, 11.6, 4.95],
+      },
+      B: {
+        bg: 'primary', tc: 'onPrimary', bc: 'onPrimary', fc: 'muted', img: 'start',
+        d: [['ellipse', 10.4, -4.0, 6.0, 6.0, 'secondary', 0.35], ['ring', 9.9, -4.5, 7.0, 7.0, 'secondary'], ['ellipse', -1.4, 6.2, 2.6, 2.6, 'bg', 0.6], ['ellipse', 9.75, 0.2, 0.3, 0.3, 'accent']],
+        t: [1.6, 0.35, 10.9, 1.05], b: [1.2, 1.8, 11.3, 4.85], n: [1.6, 6.95, 0.9, 0.35],
+      },
+      C: {
+        bg: 'bg', tc: 'onPrimary', img: 'top',
+        d: [...sky(9.1, 0.2, 4.0, 7.0, 16, 'muted'), ['ring', 8.95, 1.45, 4.6, 4.6, 'soft'], ['ellipse', 9.2, 1.7, 4.1, 4.1, 'primary'], ['ellipse', 9.2, 5.1, 0.6, 0.6, 'accent']],
+        t: [9.75, 2.3, 3.0, 2.9], b: [0.7, 0.8, 7.9, 5.9], l: [12.0, 0.4, 0.9, 0.9], f: [1.7, 6.95, 6.9, 0.35],
+      },
+      D: {
+        bg: 'tint', tc: 'accent', ta: 'center', img: 'end',
+        cards: { as: 'grid', fill: 'primary', round: true, chip: 'ellipse', chipColor: 'accent', chipText: 'bg' },
+        d: [['ring', 0.4, 0.2, 1.05, 1.05, 'tint'], ['ellipse', 11.9, 0.5, 0.35, 0.35, 'secondary'], ['ellipse', 12.4, 0.62, 0.12, 0.12, 'accent'], ['rect', 5.417, 1.42, 2.5, 0.05, 'secondary']],
+        t: [1.6, 0.3, 10.133, 1.05], b: [0.8, 1.75, 11.75, 4.9],
+      },
+    },
+    toc: {
+      bg: 'bg', tc: 'onPrimary', chip: 'ellipse', chipColor: 'secondary', chipText: 'bg',
+      d: [...sky(0.2, 1.4, 12.9, 0.25, 14, 'muted'), ['ellipse', 12.0, 0.45, 0.75, 0.75, 'accent'], ['ring', 11.8, 0.25, 1.15, 1.15, 'soft']],
+      t: [1.6, 0.3, 10.0, 1.05], b: [0.9, 1.85, 11.6, 4.8],
+    },
+    thanks: {
+      bg: 'bg', tc: 'onPrimary', qc: 'muted',
+      d: [
+        ...sky(0.2, 0.2, 12.9, 7.1, 44, 'muted'), ['ellipse', 3.367, 0.45, 6.6, 6.6, 'primary'], ['ring', 2.467, -0.45, 8.4, 8.4, 'soft'],
+        ['ellipse', 2.35, 4.9, 0.8, 0.8, 'accent'], ['ellipse', 10.3, 1.4, 0.5, 0.5, 'secondary'],
+      ],
+      t: [3.9, 2.0, 5.533, 1.9], q: [4.2, 4.2, 4.933, 0.9],
+    },
+  },
+
+  {
+    id: 'sunset',
+    name: 'غروب دافئ',
+    fonts: { head: 'Arial', body: 'Arial' },
+    colors: {
+      primary: '3B1C54', secondary: 'C2456B', accent: 'FF9F45', bg: 'FFFBF7', tint: 'FCEDE2',
+      text: '2E1F38', muted: '6A5670', onPrimary: 'FFFFFF', soft: 'F2C9B4',
+    },
+    cover: {
+      bg: 'primary',
+      d: [
+        ...sun(0.7, 1.5, 4.6, 'accent', 'primary'),
+        ['triBR', -1.0, 4.9, 3.2, 2.6, 'secondary'], ['triBL', 2.2, 4.9, 3.4, 2.6, 'secondary'], ['triBL', 0, 5.7, 3.0, 1.8, 'bg', 0.16],
+        ['rect', 9.6, 4.45, 2.9, 0.06, 'accent'],
+      ],
+      align: 'start', tc: 'onPrimary', c: 'soft', strong: 'onPrimary',
+      inst: [5.6, 0.45, 6.9, 1.25], logo: [0.6, 0.3, 1.1, 1.1],
+      title: [5.6, 1.95, 6.9, 1.7], sub: [5.6, 3.7, 6.9, 0.65],
+      names: [8.7, 4.75, 3.8, 2.3], sup: [5.8, 4.75, 2.8, 1.2], year: [5.8, 6.5, 2.8, 0.45],
+    },
+    variants: {
+      A: {
+        bg: 'bg', tc: 'primary', img: 'end',
+        d: [...sun(11.75, 0.35, 1.05, 'accent', 'bg'), ['rect', 0, 7.4, 4.444, 0.1, 'accent'], ['rect', 4.444, 7.4, 4.445, 0.1, 'secondary'], ['rect', 8.889, 7.4, 4.444, 0.1, 'primary']],
+        t: [1.6, 0.35, 9.9, 1.05], b: [0.8, 1.7, 11.9, 4.95],
+      },
+      B: {
+        bg: 'primary', tc: 'accent', bc: 'onPrimary', fc: 'soft', img: 'start',
+        d: [['ellipse', 9.9, 5.9, 5.0, 5.0, 'accent', 0.25], ['ellipse', 10.7, 6.7, 3.4, 3.4, 'secondary', 0.6], ['rect', 0, 1.45, 13.333, 0.03, 'secondary']],
+        t: [1.6, 0.3, 10.95, 1.05], b: [0.9, 1.75, 11.6, 4.1], f: [1.7, 6.95, 7.9, 0.35],
+      },
+      C: {
+        bg: 'bg', tc: 'onPrimary', img: 'top',
+        d: [['rect', 9.3, 0, 4.033, 7.5, 'secondary'], ['ellipse', 9.9, 5.3, 2.9, 2.9, 'accent'], ['triBR', 9.3, 6.0, 2.0, 1.5, 'primary'], ['triBL', 11.3, 6.0, 2.033, 1.5, 'primary']],
+        t: [9.65, 1.4, 3.35, 3.6], b: [0.7, 0.8, 8.0, 5.9], l: [10.85, 0.35, 0.95, 0.95], f: [1.7, 6.95, 7.0, 0.35],
+      },
+      D: {
+        bg: 'tint', tc: 'primary', img: 'end',
+        cards: { as: 'rows', fill: 'bg', bar: 'accent', chip: 'ellipse', chipColor: 'secondary', chipText: 'onPrimary' },
+        d: [['triTR', 11.2, 0, 2.133, 1.5, 'accent'], ['triTR', 12.0, 0, 1.333, 0.95, 'secondary']],
+        t: [1.6, 0.35, 9.7, 1.05], b: [0.8, 1.75, 11.75, 4.9],
+      },
+    },
+    toc: {
+      bg: 'bg', tc: 'onPrimary', chip: 'ellipse', chipColor: 'secondary', chipText: 'onPrimary',
+      d: [['rect', 0, 0, 13.333, 1.3, 'primary'], ['rect', 0, 1.3, 13.333, 0.08, 'secondary'], ['rect', 0, 1.38, 13.333, 0.05, 'accent']],
+      t: [1.6, 0.13, 11.0, 1.05], b: [0.9, 1.85, 11.6, 4.8],
+    },
+    thanks: {
+      bg: 'primary', tc: 'onPrimary', qc: 'soft',
+      d: [['ellipse', 4.167, 4.9, 5.0, 5.0, 'accent'], ['triBR', -0.5, 5.6, 5.5, 1.9, 'secondary'], ['triBL', 5.0, 5.6, 4.0, 1.9, 'secondary'], ['triBR', 7.2, 6.1, 3.5, 1.4, 'secondary'], ['triBL', 10.7, 6.1, 3.5, 1.4, 'secondary']],
+      t: [1.4, 1.0, 10.533, 1.9], q: [1.4, 3.3, 10.533, 0.9],
+    },
+  },
+
+  {
+    id: 'pastel',
+    name: 'باستيل ناعم',
+    fonts: { head: 'Tahoma', body: 'Tahoma' },
+    colors: {
+      primary: '6A4790', secondary: 'F3A5BF', accent: '7CC4E4', bg: 'FFFDFE', tint: 'F6EDFA',
+      text: '3A2E46', muted: '6A5C7B', onPrimary: 'FFFFFF', soft: 'E4D2EF',
+    },
+    cover: {
+      bg: 'tint',
+      d: [
+        ['ellipse', -1.6, -1.9, 5.6, 5.0, 'secondary', 0.55], ['ellipse', 9.6, 4.6, 5.6, 5.0, 'accent', 0.5], ['ellipse', -1.0, 5.2, 3.6, 3.6, 'soft'], ['ellipse', 11.2, -1.0, 3.0, 3.0, 'soft'],
+        ['round', 1.2, 0.6, 10.933, 6.3, 'bg'], ['round', 5.417, 4.25, 2.5, 0.08, 'secondary'],
+      ],
+      align: 'center', tc: 'primary', c: 'muted', strong: 'text',
+      inst: [3.2, 0.85, 6.933, 1.15], logo: [1.7, 0.95, 1.2, 1.2],
+      title: [1.8, 2.05, 9.733, 1.45], sub: [1.8, 3.55, 9.733, 0.6],
+      names: [6.2, 4.55, 5.2, 2.15], sup: [1.9, 4.55, 4.0, 1.1], year: [1.9, 6.1, 4.0, 0.45],
+    },
+    variants: {
+      A: {
+        bg: 'bg', tc: 'primary', img: 'end',
+        d: [['ellipse', 11.3, -1.5, 3.6, 3.0, 'secondary', 0.6], ['ellipse', 12.3, 0.6, 1.7, 1.7, 'accent', 0.6], ['ellipse', -1.0, 6.5, 2.2, 2.2, 'soft', 0.6]],
+        t: [1.6, 0.35, 9.6, 1.05], b: [0.9, 1.75, 11.2, 4.85], n: [1.5, 6.95, 0.9, 0.35],
+      },
+      B: {
+        bg: 'tint', tc: 'primary', ta: 'center', img: 'start',
+        cards: { as: 'cols', fill: 'bg', round: true, chip: 'ellipse', chipColor: 'secondary', chipText: 'text' },
+        d: [['round', 2.4, 0.3, 8.533, 1.05, 'bg'], ['ellipse', 11.7, 0.55, 0.5, 0.5, 'accent'], ['ellipse', 12.4, 0.55, 0.5, 0.5, 'secondary']],
+        t: [2.7, 0.3, 7.933, 1.05], b: [0.8, 1.75, 11.75, 4.85],
+      },
+      C: {
+        bg: 'soft', tc: 'primary', fc: 'text', img: 'top',
+        d: [['round', 0.45, 0.5, 8.6, 6.3, 'bg'], ['ellipse', 9.35, 1.7, 3.75, 3.75, 'bg'], ['ellipse', 12.0, 5.2, 1.0, 1.0, 'secondary'], ['ellipse', 9.5, 5.6, 0.6, 0.6, 'accent']],
+        t: [9.8, 2.2, 2.85, 2.75], b: [0.8, 0.75, 7.9, 5.8], l: [10.8, 0.5, 0.95, 0.95], f: [1.7, 6.95, 7.2, 0.35],
+      },
+      D: {
+        bg: 'primary', tc: 'onPrimary', bc: 'onPrimary', fc: 'soft', img: 'end',
+        d: [['ellipse', -1.3, 5.7, 3.4, 3.0, 'secondary', 0.4], ['ellipse', 11.6, -1.5, 3.2, 3.0, 'accent', 0.35], ['round', 9.5, 1.42, 2.1, 0.08, 'secondary']],
+        t: [1.6, 0.3, 10.0, 1.05], b: [1.2, 1.8, 11.2, 4.85], n: [2.4, 6.95, 0.9, 0.35], f: [3.8, 6.95, 8.6, 0.35],
+      },
+    },
+    toc: {
+      bg: 'tint', tc: 'primary', chip: 'ellipse', chipColor: 'secondary', chipText: 'text',
+      d: [['round', 0.6, 1.6, 12.133, 5.2, 'bg'], ['ellipse', 11.7, 0.5, 0.65, 0.65, 'accent'], ['ellipse', 12.2, 0.5, 0.65, 0.65, 'secondary', 0.8]],
+      t: [1.6, 0.3, 9.9, 1.05], b: [1.0, 1.9, 11.333, 4.6],
+    },
+    thanks: {
+      bg: 'soft', tc: 'primary', qc: 'text',
+      d: [['ellipse', -1.4, -1.4, 5.4, 5.0, 'secondary', 0.6], ['ellipse', 9.4, 3.9, 5.4, 5.0, 'accent', 0.6], ['ellipse', 2.417, 0.75, 8.5, 6.0, 'bg']],
+      t: [3.2, 2.0, 6.933, 1.9], q: [3.7, 4.2, 5.933, 0.9],
+    },
+  },
+
+  {
+    id: 'journal',
+    name: 'صحيفة كلاسيكية',
+    fonts: { head: 'Times New Roman', body: 'Times New Roman' },
+    colors: {
+      primary: '1C1B19', secondary: '8A8272', accent: 'A8231C', bg: 'FBF8F0', tint: 'EFE9DA',
+      text: '24221E', muted: '59544A', onPrimary: 'FBF8F0', soft: 'CFC6B2',
+    },
+    cover: {
+      bg: 'bg',
+      d: [
+        ['rect', 0.6, 0.35, 12.133, 0.1, 'primary'], ['rect', 0.6, 0.52, 12.133, 0.02, 'primary'],
+        ['rect', 0.6, 1.72, 12.133, 0.02, 'primary'], ['rect', 0.6, 4.35, 12.133, 0.02, 'primary'], ['rect', 0.6, 4.42, 12.133, 0.06, 'primary'],
+        ['rect', 6.66, 4.7, 0.015, 2.2, 'secondary'], ['rect', 0.6, 7.05, 12.133, 0.1, 'accent'],
+      ],
+      align: 'center', tc: 'primary', c: 'muted', strong: 'text',
+      inst: [2.4, 0.6, 8.533, 1.1], logo: [0.7, 0.62, 1.05, 1.05],
+      title: [0.8, 1.9, 11.733, 1.65], sub: [0.8, 3.6, 11.733, 0.6],
+      names: [7.0, 4.65, 5.6, 2.25], sup: [0.8, 4.65, 5.5, 1.1], year: [0.8, 6.35, 5.5, 0.45],
+    },
+    variants: {
+      A: {
+        bg: 'bg', tc: 'primary', ta: 'center', img: 'end',
+        d: [['rect', 0.6, 0.22, 12.133, 0.06, 'primary'], ['rect', 0.6, 1.38, 12.133, 0.02, 'primary'], ['rect', 0.6, 1.45, 12.133, 0.02, 'primary'], ['rect', 0.6, 6.85, 12.133, 0.02, 'secondary']],
+        t: [1.7, 0.32, 9.933, 1.0], b: [0.8, 1.75, 11.733, 4.9], l: [0.65, 0.38, 0.85, 0.85],
+      },
+      B: {
+        bg: 'tint', tc: 'accent', img: 'start',
+        cards: { as: 'cols', fill: 'bg', line: 'secondary', chipText: 'accent' },
+        d: [['rect', 1.6, 1.4, 11.1, 0.06, 'primary'], ['rect', 1.6, 1.5, 11.1, 0.015, 'primary']],
+        t: [1.6, 0.3, 11.1, 1.05], b: [0.8, 1.8, 11.9, 4.85],
+      },
+      C: {
+        bg: 'bg', tc: 'primary', img: 'top',
+        d: [['rect', 9.25, 0.6, 0.02, 6.2, 'primary'], ['rect', 9.6, 1.45, 3.15, 0.1, 'accent'], ['rect', 9.6, 5.45, 3.15, 0.02, 'primary'], ['rect', 9.6, 5.52, 3.15, 0.02, 'primary']],
+        t: [9.6, 1.7, 3.15, 3.6], b: [0.7, 0.7, 8.2, 6.0], l: [11.8, 0.4, 0.9, 0.9], f: [1.7, 6.95, 7.2, 0.35],
+      },
+      D: {
+        bg: 'primary', tc: 'onPrimary', bc: 'onPrimary', fc: 'soft', img: 'end',
+        d: [['frame', 0.3, 0.2, 12.733, 7.1, 'secondary'], ['rect', 1.6, 1.42, 10.95, 0.03, 'soft'], ['rect', 11.45, 1.38, 1.1, 0.1, 'accent']],
+        t: [1.6, 0.33, 10.95, 1.02], b: [0.9, 1.75, 11.65, 4.9], f: [3.2, 6.85, 9.35, 0.35], n: [0.6, 6.85, 0.9, 0.35], l: [0.6, 0.4, 0.85, 0.85],
+      },
+    },
+    toc: {
+      bg: 'bg', tc: 'primary', chip: 'rect', chipColor: 'primary', chipText: 'onPrimary',
+      d: [['rect', 0.6, 0.2, 12.133, 0.08, 'accent'], ['rect', 0.6, 1.4, 12.133, 0.02, 'primary'], ['rect', 0.6, 1.47, 12.133, 0.02, 'primary'], ['rect', 0.6, 6.85, 12.133, 0.02, 'secondary']],
+      t: [1.7, 0.32, 10.9, 1.0], b: [0.9, 1.8, 11.533, 4.85], l: [0.65, 0.38, 0.85, 0.85],
+    },
+    thanks: {
+      bg: 'tint', tc: 'primary', qc: 'accent',
+      d: [['rect', 2.2, 1.6, 8.933, 0.1, 'primary'], ['rect', 2.2, 1.77, 8.933, 0.02, 'primary'], ['rect', 2.2, 5.7, 8.933, 0.02, 'primary'], ['rect', 2.2, 5.79, 8.933, 0.1, 'primary']],
+      t: [2.2, 2.0, 8.933, 2.0], q: [2.2, 4.3, 8.933, 0.9],
+    },
+  },
+
+  {
+    id: 'royal',
+    name: 'ماسي ملكي',
+    fonts: { head: 'Times New Roman', body: 'Arial' },
+    colors: {
+      primary: '5A0F2E', secondary: '96355A', accent: 'D8A284', bg: 'FFFBF9', tint: 'F8ECE8',
+      text: '321420', muted: '70505B', onPrimary: 'FFF8F4', soft: 'E6C7BE',
+    },
+    cover: {
+      bg: 'primary',
+      d: [
+        ['diamond', -2.2, 0.35, 6.8, 6.8, 'secondary', 0.5], ['diamond', -1.0, 1.55, 4.4, 4.4, 'accent', 0.35], ['diamond', 0.1, 2.65, 2.2, 2.2, 'accent'],
+        ...chain(4.4, 0.0, 0.5, 15, ['secondary', 'accent'], true),
+      ],
+      align: 'start', tc: 'onPrimary', c: 'soft', strong: 'onPrimary',
+      inst: [5.4, 0.45, 7.1, 1.25], logo: [0.55, 0.35, 1.2, 1.2],
+      title: [5.3, 1.95, 7.2, 1.75], sub: [5.3, 3.75, 7.2, 0.65],
+      names: [8.2, 4.75, 4.3, 2.3], sup: [5.3, 4.75, 2.8, 1.2], year: [5.3, 6.5, 2.8, 0.45],
+    },
+    variants: {
+      A: {
+        bg: 'bg', tc: 'primary', img: 'end',
+        d: [...chain(0, 7.36, 0.28, 48, ['accent', 'primary']), ['diamond', 11.8, 0.35, 1.0, 1.0, 'primary'], ['diamond', 12.05, 0.6, 0.5, 0.5, 'accent'], ['rect', 1.6, 1.45, 9.95, 0.03, 'accent']],
+        t: [1.6, 0.33, 9.95, 1.05], b: [0.9, 1.75, 11.6, 4.9],
+      },
+      B: {
+        bg: 'primary', tc: 'accent', bc: 'onPrimary', fc: 'soft', img: 'start',
+        d: [['diamond', 11.333, -2.0, 4.0, 4.0, 'secondary', 0.6], ['diamond', -2.0, 5.5, 4.0, 4.0, 'secondary', 0.6], ...chain(9.4, 1.35, 0.2, 10, ['accent'])],
+        t: [1.6, 0.25, 9.9, 1.05], b: [1.3, 1.8, 11.0, 4.85], n: [2.3, 6.95, 0.9, 0.35], f: [3.7, 6.95, 8.6, 0.35],
+      },
+      C: {
+        bg: 'tint', tc: 'onPrimary', img: 'top',
+        d: [['rect', 9.75, 0, 3.583, 7.5, 'primary'], ...chain(9.5, 0, 0.5, 15, ['accent', 'secondary'], true)],
+        t: [10.15, 1.5, 2.95, 4.4], b: [0.7, 0.8, 8.2, 5.9], l: [11.15, 0.4, 0.95, 0.95], f: [1.7, 6.95, 7.2, 0.35],
+      },
+      D: {
+        bg: 'tint', tc: 'primary', ta: 'center', img: 'end',
+        cards: { as: 'rows', fill: 'bg', line: 'soft', chip: 'diamond', chipColor: 'primary', chipText: 'onPrimary' },
+        d: [['rect', 1.6, 1.5, 4.5, 0.03, 'accent'], ['rect', 7.233, 1.5, 4.5, 0.03, 'accent'], ...chain(6.217, 1.365, 0.3, 3, ['accent', 'primary'])],
+        t: [1.6, 0.25, 10.133, 1.05], b: [0.9, 1.9, 11.533, 4.75],
+      },
+    },
+    toc: {
+      bg: 'bg', tc: 'onPrimary', chip: 'diamond', chipColor: 'primary', chipText: 'onPrimary',
+      d: [['rect', 0, 0, 13.333, 1.35, 'primary'], ...chain(0, 1.21, 0.28, 48, ['accent', 'secondary'])],
+      t: [1.6, 0.1, 11.0, 1.05], b: [0.9, 1.85, 11.6, 4.8],
+    },
+    thanks: {
+      bg: 'primary', tc: 'onPrimary', qc: 'soft',
+      d: [['diamond', 2.167, -0.75, 9.0, 9.0, 'secondary', 0.45], ['diamond', 3.917, 1.0, 5.5, 5.5, 'primary', 0.6], ...chain(0, 0, 0.4167, 32, ['accent', 'secondary']), ...chain(0, 7.083, 0.4167, 32, ['accent', 'secondary'])],
+      t: [1.4, 1.9, 10.533, 1.9], q: [1.4, 4.3, 10.533, 0.9],
     },
   },
 ];
