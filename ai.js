@@ -452,7 +452,7 @@ export function openAi(open) {
 
   const byHand = h('details', {}, h('summary', {}, T.aiByHand), h('div', { class: 'stack' }, pasted, button(T.aiBuild, () => tryOpen(pasted.value), { icon: 'check' })));
 
-  const manual = h('details', {}, h('summary', {}, T.aiManual), h('div', { class: 'stack' },
+  const manual = h('details', { class: 'switch' }, h('summary', {}, T.aiManual), h('div', { class: 'stack' },
     h('p', { class: 'hint' }, T.aiManualHint),
     button(T.aiCopy, makePrompt, { kind: 'primary', icon: 'copy' }),
     status,
