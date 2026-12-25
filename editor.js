@@ -133,7 +133,7 @@ function render() {
   root.className = `editor ${sel ? 'show-form' : 'show-list'}`;
   root.replaceChildren(
     h('header', { class: 'topbar' },
-      iconButton('back', T.back, () => (location.hash = sel && !wide.matches ? `#/p/${project.id}` : '#/')),
+      iconButton('back', T.back, () => (location.hash = sel && !wide.matches ? `#/p/${project.id}` : '#/slides')),
       h('span', { class: 'mark' }),
       h('h1', {}, projectName(project)),
       ui.undo, ui.redo,
@@ -257,10 +257,10 @@ function removeSlide(i) {
 
 // ---------------------------------------------------------------- form building blocks
 
-const field = (label, control, hint) =>
+export const field = (label, control, hint) =>
   h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), control, hint && h('small', {}, hint));
 
-const section = (title, ...content) => h('section', { class: 'card' }, h('h2', {}, title), content);
+export const section = (title, ...content) => h('section', { class: 'card' }, h('h2', {}, title), content);
 
 /** A text field bound to the project. `get(p)` returns the object that holds `prop`. */
 function input(get, prop, { key = prop, multiline, after, ...props } = {}) {
@@ -286,14 +286,14 @@ const select = (label, options, value, onchange) => {
   return node;
 };
 
-const toggle = (label, checked, run) =>
+export const toggle = (label, checked, run) =>
   h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked, onchange: (e) => run(e.target.checked) }), h('span', {}, label));
 
-const segmented = (label, options, value, run) =>
+export const segmented = (label, options, value, run) =>
   h('div', { class: 'segmented', role: 'group', 'aria-label': label }, options.map(([v, name]) =>
     h('button', { type: 'button', class: 'segment', 'aria-pressed': String(v === value), onclick: () => run(v) }, name)));
 
-function picture(ref, { add, remove, set, isLogo }) {
+export function picture(ref, { add, remove, set, isLogo }) {
   const pick = (capture) => pickFile('image/*', async (file) => {
     const projectId = project?.id;
     try {
@@ -525,17 +525,21 @@ function startExport() {
 
   const body = h('div', { class: 'stack' });
   const close = dialog(T.export, body);
-  const choice = (label, ...builders) => button(label, () => exportFiles(builders, body, close), { icon: 'download' });
-  body.append(h('p', {}, T.exportAs), choice(T.asPptx, buildPptx), choice(T.asPdf, buildPdf), choice(T.asBoth, buildPptx, buildPdf));
-}
-
-async function exportFiles(builders, body, close) {
-  exporting = true;
-  body.replaceChildren(h('p', { class: 'busy', role: 'status' }, T.building));
-  try {
+  const choice = (label, ...builders) => button(label, () => exportFiles(async () => {
     const final = buildDeck(project, true);
     const files = [];
     for (const build of builders) files.push(await build(final, images, project.cover.title));
+    return files;
+  }, body, close), { icon: 'download' });
+  body.append(h('p', {}, T.exportAs), choice(T.asPptx, buildPptx), choice(T.asPdf, buildPdf), choice(T.asBoth, buildPptx, buildPdf));
+}
+
+/** Shows progress in a dialog's `body` while `make` creates the files, then shares or downloads them. */
+export async function exportFiles(make, body, close) {
+  exporting = true;
+  body.replaceChildren(h('p', { class: 'busy', role: 'status' }, T.building));
+  try {
+    const files = await make();
     if (canShare(files)) {
       // A second tap starts the share: Safari only allows it right after a touch.
       body.replaceChildren(

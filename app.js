@@ -3,13 +3,17 @@ import { T } from './strings.js';
 import { SAMPLE } from './sample.js';
 import { button, confirmDialog, dialog, emblem, h, icon, iconButton, pickFile, promptDialog, toast } from './ui.js';
 import {
-  cleanImages, createProject, deleteProject, duplicateProject, getTheme, images, listProjects, loadImages, loadProject,
+  cleanImages, createProject, createReport, deleteProject, deleteReport, duplicateProject, duplicateReport, getTheme, images, listProjects, listReports,
+  loadImages, loadProject, loadReport, reportKey, reportName, saveReport,
   normalize, projectFromJson, projectKey, projectName, projectToJson, saveProject, setTheme,
 } from './storage.js';
 import { canShare, download, fileName, native, share } from './export.js';
 import { buildDeck } from './slides.js';
 import { drawSlide } from './preview.js';
 import { openAi, projectFromAi, pptxAnswer } from './ai.js';
+import { closeReport, openReport } from './report-editor.js';
+import { REPORTS, reportFromAi } from './report-ai.js';
+import { drawPage, layoutReport } from './report.js';
 import { aboutPage } from './about.js';
 import { closeEditor, editorKeys, openEditor, showSelection } from './editor.js';
 
@@ -96,9 +100,20 @@ function create(data, sel = '') {
   if (tryStorage(() => saveProject(p) ?? true)) location.hash = `#/p/${p.id}${sel}`;
 }
 
-/** Opens a project file or an AI answer as a new project. False when the text is neither. */
+function createdReport(r) {
+  if (tryStorage(() => saveReport(r) ?? true)) location.hash = `#/r/${r.id}`;
+}
+
+/** Opens a project file or an AI answer (slides or a report) as a new project. False when the text is neither. */
 async function importText(text) {
   try {
+    const report = typeof text === 'string' ? reportFromAi(text) : text; // a report made in the app comes ready
+    if (report) {
+      createdReport(report);
+      const short = layoutReport(report).pages < report.pages;
+      toast(short ? T.report.tooShort : T.report.ready, { error: short });
+      return true;
+    }
     const made = projectFromAi(text);
     if (made) saveProject(made);
     const p = made || (await projectFromJson(text));
@@ -171,19 +186,77 @@ function projectRow(p) {
     iconButton('more', T.options, () => projectOptions(p)));
 }
 
-function renderHome() {
-  const projects = listProjects();
+const helpTile = () => h('button', { type: 'button', class: 'small-tile', onclick: openHelp }, icon('help'), h('span', {}, T.help));
+
+/** The first page: slides or a report. */
+function renderStart() {
   document.title = T.appName;
-  root.className = 'home';
+  root.className = 'home start';
   root.replaceChildren(
     titleBar(null, h('strong', { class: 'bar-title' }, T.appName), iconButton('info', T.about, () => (location.hash = '#/about'))),
     h('section', { class: 'brand' }, emblem(), h('p', { class: 'latin' }, T.appLatin), h('h1', {}, T.appName), h('p', { class: 'tagline' }, T.tagline), h('div', { class: 'fade-line' })),
+    h('h2', { class: 'ask' }, T.startAsk),
+    h('section', { class: 'home-grid' },
+      homeTile('violet', 'slides', T.startSlides, () => (location.hash = '#/slides')),
+      homeTile('blue', 'word', T.startReport, () => (location.hash = '#/reports')),
+      h('div', { class: 'wide' }, helpTile())),
+  );
+}
+
+const sectionBar = (title) => titleBar(iconButton('back', T.back, () => (location.hash = '#/')), h('h1', { class: 'bar-title' }, title));
+
+function reportOptions(r) {
+  const act = (run) => () => {
+    close();
+    run();
+    renderReports();
+  };
+  const close = dialog(reportName(r), h('div', { class: 'stack' },
+    button(T.duplicate, act(() => tryStorage(() => duplicateReport(r))), { icon: 'copy' }),
+    button(T.remove, act(() => confirmDialog(T.report.deleteTitle, T.deleteText(reportName(r)), T.remove, () => {
+      deleteReport(r.id);
+      renderReports();
+    })), { kind: 'danger', icon: 'trash' })));
+}
+
+function reportRow(r) {
+  const layout = layoutReport(r);
+  const thumb = h('span', { class: 'thumb sheet' });
+  loadImages(r).catch(console.error).then(() => thumb.append(drawPage(layout.all[0], images)));
+  return h('li', { class: 'card project' },
+    h('button', { type: 'button', class: 'project-open', onclick: () => (location.hash = `#/r/${r.id}`) }, thumb,
+      h('span', { class: 'project-text' },
+        h('strong', {}, reportName(r)),
+        h('small', {}, T.report.pagesCount(layout.pages)),
+        h('small', { class: 'ltr' }, dateText(new Date(r.updatedAt))))),
+    iconButton('more', T.options, () => reportOptions(r)));
+}
+
+function renderReports() {
+  const reports = listReports();
+  document.title = `${T.startReport} - ${T.appName}`;
+  root.className = 'home';
+  root.replaceChildren(
+    sectionBar(T.startReport),
+    h('section', { class: 'home-grid' },
+      homeTile('violet', 'ai', REPORTS.S.ai, () => openAi(importText, REPORTS)),
+      homeTile('green', 'add', T.report.create, () => createdReport(createReport()))),
+    reports.length ? h('ul', { class: 'projects' }, reports.map(reportRow)) : h('p', { class: 'empty' }, T.report.none),
+  );
+}
+
+function renderHome() {
+  const projects = listProjects();
+  document.title = `${T.startSlides} - ${T.appName}`;
+  root.className = 'home';
+  root.replaceChildren(
+    sectionBar(T.startSlides),
     h('section', { class: 'home-grid' },
       homeTile('violet wide', 'ai', T.ai, () => openAi(importText)),
       homeTile('green', 'add', T.newProject, () => create(createProject())),
       homeTile('blue', 'slides', T.demo, () => create(normalize(SAMPLE))),
       h('button', { type: 'button', class: 'small-tile', onclick: () => pickFile('', async (file) => importText(/\.pptx$/i.test(file.name) ? await pptxAnswer(file).catch(() => '') : await file.text())) }, icon('upload'), h('span', {}, T.importProject)),
-      h('button', { type: 'button', class: 'small-tile', onclick: openHelp }, icon('help'), h('span', {}, T.help))),
+      helpTile()),
     projects.length ? h('ul', { class: 'projects' }, projects.map(projectRow)) : h('p', { class: 'empty' }, T.noProjects),
   );
 }
@@ -195,7 +268,7 @@ function renderAbout() {
   scrollTo(0, 0);
 }
 
-// ---------------------------------------------------------------- routing: #/ , #/about  and  #/p/<project>/<slide>
+// ---------------------------------------------------------------- routing: #/ , #/slides , #/reports , #/about , #/p/<project>/<slide>  and  #/r/<report>
 
 async function route() {
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
@@ -208,18 +281,28 @@ async function route() {
       openEditor(root, p, sel);
       return;
     }
-    history.replaceState(null, '', '#/');
+    history.replaceState(null, '', '#/slides');
   }
   closeEditor();
+  closeReport();
+  const r = page === 'r' && loadReport(id);
+  if (r) {
+    await loadImages(r).catch(console.error);
+    openReport(root, r);
+    return;
+  }
   if (page === 'about') renderAbout();
-  else renderHome();
+  else if (page === 'reports' || page === 'r') renderReports();
+  else if (page === 'slides' || page === 'p') renderHome();
+  else renderStart();
+  scrollTo(0, 0);
 }
 
-/** Android Back button, called by the native app. False on the home page: the app closes. */
+/** Android Back button, called by the native app. False on the first page: the app closes. */
 window.handleBack = () => {
   const open = [...document.querySelectorAll('dialog[open]')].pop();
   if (open) open.close();
-  else if (root.classList.contains('home')) return false;
+  else if (root.classList.contains('start')) return false;
   else root.querySelector('.topbar .icon-btn').click();
   return true;
 };
@@ -230,11 +313,13 @@ addEventListener('keydown', editorKeys);
 // Another tab changed a project: show its version instead of overwriting it.
 addEventListener('storage', async (e) => {
   const [, page, id, sel] = location.hash.split('/');
-  if (!page) renderHome();
+  if (page === 'slides') renderHome();
+  else if (page === 'reports') renderReports();
+  else if (page === 'r' && e.key === reportKey(id)) route();
   else if (page === 'p' && e.key === projectKey(id)) {
     closeEditor();
     const p = loadProject(id);
-    if (!p) return void (location.hash = '#/');
+    if (!p) return void (location.hash = '#/slides');
     await loadImages(p).catch(console.error);
     openEditor(root, p, sel);
   }

@@ -52,7 +52,7 @@ export function detectDir(text, fallback = 'rtl') {
 // ---------------------------------------------------------------- text measuring
 
 // Line metrics in em: [line height, descent].
-const METRICS = { Arial: [1.15, 0.212], Tahoma: [1.207, 0.207], 'Times New Roman': [1.15, 0.216] };
+export const METRICS = { Arial: [1.15, 0.212], Tahoma: [1.207, 0.207], 'Times New Roman': [1.15, 0.216] };
 // Widths at 100px of the two samples in the real fonts: [Arabic, Latin, Arabic bold, Latin bold].
 // Devices without the font (Android) measure a substitute; the ratio corrects it.
 const SAMPLES = ['نظام الاتصالات والشبكات الحاسوبية في التعليم', 'The quick brown fox jumps over lazy dogs 0123'];
@@ -69,7 +69,7 @@ const ratioCache = new Map();
 
 export const cssFont = (font) => `"${font}", "Noto Sans Arabic", "Geeza Pro", sans-serif`;
 
-function rawWidth(text, font, bold) {
+export function rawWidth(text, font, bold) {
   canvas ||= document.createElement('canvas').getContext('2d');
   canvas.font = `${bold ? 'bold ' : ''}100px ${cssFont(font)}`;
   return canvas.measureText(text).width;
@@ -91,7 +91,7 @@ function emWidth(word, font, bold) {
 }
 
 /** Greedy wrap, the way PowerPoint does it. `width` in em. */
-function wrap(text, font, bold, width) {
+export function wrap(text, font, bold, width) {
   const lines = [];
   const space = emWidth(' ', font, bold);
   let line = '';

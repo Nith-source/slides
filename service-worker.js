@@ -2,12 +2,12 @@
  * Offline support: every file is stored on the first visit and served from there.
  * AFTER CHANGING ANY FILE: raise VERSION, otherwise phones keep the old copy.
  */
-const VERSION = '1.9.2-44a06587dd17';
+const VERSION = '1.10.0-7bf9dd53c039';
 
 const CACHE = `presentation-builder-${VERSION}`;
 const FILES = [
   './', 'index.html', 'tokens.css', 'styles.css', 'manifest.json',
-  'app.js', 'editor.js', 'ui.js', 'strings.js', 'sample.js', 'storage.js', 'templates.js', 'slides.js', 'preview.js', 'export.js', 'pdf-export.js', 'ai.js', 'about.js', 'about-info.js',
+  'app.js', 'editor.js', 'ui.js', 'strings.js', 'sample.js', 'storage.js', 'templates.js', 'slides.js', 'preview.js', 'export.js', 'pdf-export.js', 'ai.js', 'about.js', 'report.js', 'report-ai.js', 'report-editor.js', 'docx.js', 'about-info.js',
   'vendor/pptxgen.bundle.js', 'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'icons/mark.svg', 'icons/ahmed.jpg', 'icons/icon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
 ];

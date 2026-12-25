@@ -4,13 +4,13 @@ import { W, H, cssFont, polygon } from './slides.js';
 const NS = 'http://www.w3.org/2000/svg';
 const U = 100;
 
-const el = (tag, attrs) => {
+export const el = (tag, attrs) => {
   const n = document.createElementNS(NS, tag);
   for (const k in attrs) n.setAttribute(k, attrs[k]);
   return n;
 };
 
-const textEl = (content, font, attrs) => {
+export const textEl = (content, font, attrs) => {
   const n = el('text', attrs);
   n.style.fontFamily = cssFont(font);
   n.textContent = content;

@@ -64,7 +64,7 @@ function addPrim(slide, p, images) {
   }
 }
 
-const LATIN = /([A-Za-z0-9]+(?:[ .,:/_+&@#'-]+[A-Za-z0-9]+)*)/;
+export const LATIN = /([A-Za-z0-9]+(?:[ .,:/_+&@#'-]+[A-Za-z0-9]+)*)/;
 
 /**
  * Text runs of one Arabic paragraph. PowerPoint shows "ESP32" as "32ESP" and "2026-2027" reversed
@@ -73,7 +73,7 @@ const LATIN = /([A-Za-z0-9]+(?:[ .,:/_+&@#'-]+[A-Za-z0-9]+)*)/;
 const arabicRuns = (text, props) =>
   text.split(LATIN).map((part, i) => part && `<a:r>${i % 2 ? props.replace('lang="ar-IQ"', 'lang="en-US"') : props}<a:t>${xml(part)}</a:t></a:r>`).join('');
 
-const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const ENTITIES = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&amp;': '&' };
 const unxml = (s) => s.replace(/&(?:lt|gt|quot|apos|amp);/g, (e) => ENTITIES[e]);

@@ -132,7 +132,7 @@ export async function researchText(file) {
 
 // ---------------------------------------------------------------- the prompt
 
-const LANGUAGES = { ar: 'العربية الفصحى', en: 'الإنجليزية (English)' };
+export const LANGUAGES = { ar: 'العربية الفصحى', en: 'الإنجليزية (English)' };
 
 /** `wanted`: the slides the user asked for, in their own words; the AI reads it, so no format is imposed. */
 export function buildPrompt({ topic, fileName, text, count, language, wanted = '', level = 'detailed' }) {
@@ -215,7 +215,7 @@ ${depth}
 
 const SERVER = 'https://slide-builder-ai.bardi-logic.workers.dev'; // server/worker.js, which holds the key. Another address must also go in connect-src in index.html
 
-const fail = (message) => Object.assign(new Error(message), { shown: true });
+export const fail = (message) => Object.assign(new Error(message), { shown: true });
 
 /** A scanned PDF or a picture as a request part. */
 async function filePart(file) {
@@ -263,7 +263,7 @@ export async function askGemini(prompt, file, signal) {
 // ---------------------------------------------------------------- the answer
 
 /** Reads the JSON out of a file or a pasted answer, forgiving what chats often get wrong. */
-function parseAnswer(text) {
+export function parseAnswer(text) {
   const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
   const repairs = [
     (s) => s,
@@ -281,15 +281,15 @@ function parseAnswer(text) {
 }
 
 /** Removes Markdown, list marks and the source marks chats add. */
-const plain = (v) =>
+export const plain = (v) =>
   (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
     .replace(/【[^】]*】|\[cite[^\]]*\]|:contentReference\[[^\]]*\](\{[^}]*\})?/g, '')
     .replace(/\*\*|__|`/g, '')
     .replace(/^\s*(?:[-*•–]|\d{1,2}[.)])\s+/gm, '')
     .replace(/^#+\s+/gm, '')
     .trim();
-const line = (v) => plain(v).replace(/\s+/g, ' ');
-const lines = (v) => (Array.isArray(v) ? v : typeof v === 'string' ? v.split('\n') : []).map(line).filter(Boolean);
+export const line = (v) => plain(v).replace(/\s+/g, ' ');
+export const lines = (v) => (Array.isArray(v) ? v : typeof v === 'string' ? v.split('\n') : []).map(line).filter(Boolean);
 
 /** Splits slides whose text does not fit, so the user has nothing to repair. */
 function fitSlides(p) {
@@ -341,14 +341,23 @@ export function projectFromAi(text) {
 
 // ---------------------------------------------------------------- the window
 
-const field = (label, control) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), control);
-const select = (options, value) => h('select', {}, options.map(([v, name]) => h('option', { value: v, selected: v === value }, name)));
+export const field = (label, control) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), control);
+export const select = (options, value) => h('select', {}, options.map(([v, name]) => h('option', { value: v, selected: v === value }, name)));
 
-/** `open(text)` imports an answer; it returns false when the text is not usable. */
-export function openAi(open) {
-  let file = null;
-  let text = '';
-  const topic = h('input', { type: 'text', maxLength: 200, placeholder: T.aiTopicHint });
+/** What the window asks for and does when it makes slides; report-ai.js has the same for a report. */
+const SLIDES = {
+  S: T, // its texts
+  controls: slideControls,
+  prompt: buildPrompt,
+  /** Returns something `open` accepts. */
+  async create(values, file, signal) {
+    const answer = await askGemini(buildPrompt(values), values.text ? null : file, signal);
+    if (!signal.aborted && !projectFromAi(answer)) throw fail(T.aiErrors.answer);
+    return answer;
+  },
+};
+
+function slideControls() {
   const wanted = h('textarea', { rows: 3, maxLength: 1500, placeholder: T.aiWantedExample });
   const count = select([5, 6, 8, 10, 12, 15].map((n) => [n, String(n)]), 8);
   const language = select(Object.entries(T.aiLanguages), 'ar');
@@ -357,6 +366,25 @@ export function openAi(open) {
   const showLevel = () => (levelHint.textContent = T.aiLevels[level.value][1]);
   level.addEventListener('change', showLevel);
   showLevel();
+  return {
+    nodes: [
+      field(T.aiWanted, wanted),
+      h('p', { class: 'hint' }, T.aiWantedHint),
+      field(T.aiLevel, level),
+      levelHint,
+      h('div', { class: 'pair' }, field(T.aiCount, count), field(T.aiLanguage, language)),
+    ],
+    values: () => ({ count: count.value, language: language.value, level: level.value, wanted: clean(wanted.value).trim() }),
+  };
+}
+
+/** `open(answer)` imports an answer; it returns false when the text is not usable. */
+export function openAi(open, kind = SLIDES) {
+  const { S } = kind;
+  let file = null;
+  let text = '';
+  const topic = h('input', { type: 'text', maxLength: 200, placeholder: S.aiTopicHint });
+  const controls = kind.controls();
   const fileRow = h('div', { class: 'row' });
   const status = h('div', { class: 'stack', role: 'status' });
   const answerStatus = h('div', { role: 'status' });
@@ -378,45 +406,46 @@ export function openAi(open) {
   );
   showFile();
 
-  /** The prompt, or '' after asking for a topic in `where`. */
-  const readPrompt = (where) => {
+  /** What the user entered, or null after asking for a topic in `where`. */
+  const read = (where) => {
     if (!topic.value.trim() && !file) {
       where.replaceChildren(warn(T.aiNeedTopic));
       topic.focus();
-      return '';
+      return null;
     }
-    return buildPrompt({ topic: topic.value.trim(), fileName: file?.name, text, count: count.value, language: language.value, level: level.value, wanted: clean(wanted.value).trim() });
+    return { topic: topic.value.trim(), fileName: file?.name, text, ...controls.values() };
   };
 
   // Straight from Gemini
   const directStatus = h('div', { role: 'status' });
   const closed = new AbortController();
   const createDirect = async () => {
-    const prompt = readPrompt(directStatus);
-    if (!prompt) return;
+    const values = read(directStatus);
+    if (!values) return;
     create.disabled = true;
-    directStatus.replaceChildren(h('p', { class: 'busy' }, T.aiCreating));
+    const say = (message) => directStatus.replaceChildren(h('p', { class: 'busy' }, message));
+    say(S.aiCreating);
     try {
-      const answer = await askGemini(prompt, text ? null : file, closed.signal);
+      const answer = await kind.create(values, file, closed.signal, say);
       if (closed.signal.aborted) return;
-      if (!projectFromAi(answer)) throw fail(T.aiErrors.answer);
       await open(answer);
       directStatus.replaceChildren();
     } catch (e) {
       if (closed.signal.aborted) return;
       if (!e.shown) console.error(e);
-      directStatus.replaceChildren(warn(e.shown ? e.message : T.aiErrors.answer));
+      directStatus.replaceChildren(warn(e.shown ? e.message : S.aiErrors.answer));
       manual.open = true; // the way that still works: the student's own AI chat
       directStatus.scrollIntoView({ block: 'start' });
     } finally {
       create.disabled = false;
     }
   };
-  const create = button(T.aiCreate, createDirect, { kind: 'hero', icon: 'ai' });
+  const create = button(S.aiCreate, createDirect, { kind: 'hero', icon: 'ai' });
 
   const makePrompt = async () => {
-    const prompt = readPrompt(status);
-    if (!prompt) return;
+    const values = read(status);
+    if (!values) return;
+    const prompt = kind.prompt(values);
     const box = h('textarea', { readOnly: true, rows: 6, value: prompt, 'aria-label': T.aiPrompt });
     let copied = true;
     try {
@@ -427,14 +456,14 @@ export function openAi(open) {
     }
     status.replaceChildren(
       copied ? h('p', { class: 'done' }, icon('check'), T.aiCopied) : warn(T.aiCopyFailed),
-      h('ol', { class: 'steps' }, [T.aiStepPaste, file && !text && T.aiStepAttach(file.name), T.aiStepCopy, T.aiStepBack].filter(Boolean).map((s) => h('li', {}, s))),
+      h('ol', { class: 'steps' }, [T.aiStepPaste, file && !text && T.aiStepAttach(file.name), T.aiStepCopy, S.aiStepBack].filter(Boolean).map((s) => h('li', {}, s))),
       h('details', { open: !copied }, h('summary', {}, T.aiPrompt), box),
     );
     if (!copied) box.select();
   };
 
   const tryOpen = async (answer) => {
-    if ((await open(answer)) === false) answerStatus.replaceChildren(warn(T.aiBadAnswer));
+    if ((await open(answer)) === false) answerStatus.replaceChildren(warn(S.aiBadAnswer));
   };
   const pasteAnswer = async () => {
     let answer = '';
@@ -450,10 +479,10 @@ export function openAi(open) {
   };
   const pasted = h('textarea', { rows: 4, 'aria-label': T.aiPaste, placeholder: T.aiPasteHint });
 
-  const byHand = h('details', {}, h('summary', {}, T.aiByHand), h('div', { class: 'stack' }, pasted, button(T.aiBuild, () => tryOpen(pasted.value), { icon: 'check' })));
+  const byHand = h('details', {}, h('summary', {}, T.aiByHand), h('div', { class: 'stack' }, pasted, button(S.aiBuild, () => tryOpen(pasted.value), { icon: 'check' })));
 
   const manual = h('details', { class: 'switch' }, h('summary', {}, T.aiManual), h('div', { class: 'stack' },
-    h('p', { class: 'hint' }, T.aiManualHint),
+    h('p', { class: 'hint' }, S.aiManualHint),
     button(T.aiCopy, makePrompt, { kind: 'primary', icon: 'copy' }),
     status,
     h('h3', {}, T.aiAnswer),
@@ -462,14 +491,10 @@ export function openAi(open) {
     button(T.aiOpen, () => pickFile('', async (picked) => tryOpen(await picked.text())), { icon: 'upload' }),
     byHand));
 
-  dialog(T.ai, h('div', { class: 'stack' },
-    field(T.title, topic),
-    h('div', { class: 'field' }, h('span', { class: 'field-label' }, T.aiFile), fileRow),
-    field(T.aiWanted, wanted),
-    h('p', { class: 'hint' }, T.aiWantedHint),
-    field(T.aiLevel, level),
-    levelHint,
-    h('div', { class: 'pair' }, field(T.aiCount, count), field(T.aiLanguage, language)),
+  dialog(S.ai, h('div', { class: 'stack' },
+    field(S.title, topic),
+    h('div', { class: 'field' }, h('span', { class: 'field-label' }, S.aiFile), fileRow),
+    controls.nodes,
     create,
     directStatus,
     h('p', { class: 'hint' }, T.aiPrivacy),

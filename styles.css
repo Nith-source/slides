@@ -326,3 +326,22 @@ dialog.fullscreen { width: 100vw; max-width: none; height: 100dvh; max-height: n
 
 /* Three buttons share the phone bar: each as wide as its label needs. */
 .list-actions .btn { flex: 1 1 auto; padding-inline: var(--space-8); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- first page and Word reports */
+
+.ask { margin-bottom: var(--space-16); text-align: center; }
+.start .home-tile { min-height: 180px; }
+.home-grid > .wide { grid-column: 1 / -1; display: grid; }
+.thumb.sheet { width: 48px; aspect-ratio: 595 / 842; }
+.sheet-svg { display: block; width: 100%; height: auto; }
+.sheets { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-12); }
+.sheets .sheet, .live-pane .sheet { width: min(100%, 720px); margin: 0 auto var(--space-16); box-shadow: 0 0 0 1px var(--border), var(--shadow-card); }
+.report label.row > select { width: 96px; }
+.report .pages-now { font: var(--t-heading); }
+.report-section { min-width: 0; }
+.report-section > .stack { padding-bottom: var(--space-16); }
+.report-section > summary { min-height: 52px; }
+.report .live-pane .sheet { margin-bottom: 0; }
+@media (min-width: 1024px) {
+  .editor.report { grid-template-columns: minmax(340px, 1fr) minmax(340px, 1fr); }
+}

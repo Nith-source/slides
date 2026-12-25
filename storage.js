@@ -138,6 +138,65 @@ export function rememberDefaults(cover) {
   localStorage.setItem(DEFAULTS, JSON.stringify(Object.fromEntries(REMEMBERED.map((k) => [k, cover[k]]))));
 }
 
+// ---------------------------------------------------------------- Word reports
+
+const REPORT = 'pb:report:';
+export const REPORT_FONTS = ['Times New Roman', 'Arial', 'Tahoma']; // the fonts slides.js can measure
+export const REPORT_SIZES = [12, 13, 14, 16];
+export const MAX_PAGES = 30;
+const within = (v, min, max, d) => (Number(v) >= min && Number(v) <= max ? Number(v) : d);
+
+/**
+ * `pages`: how many pages the teacher asked for, without the cover and the contents.
+ * In a section's body each line is a paragraph; "## " starts a subheading and "- " a list item.
+ */
+export function normalizeReport(v) {
+  const raw = v && typeof v === 'object' ? v : {};
+  const c = raw.cover || {};
+  const o = raw.options || {};
+  const list = (x) => (Array.isArray(x) ? x : []);
+  return {
+    id: str(raw.id) || newId(),
+    updatedAt: Number(raw.updatedAt) || Date.now(),
+    pages: Math.round(within(raw.pages, 1, MAX_PAGES, 5)),
+    cover: {
+      ...Object.fromEntries(['title', 'subject', 'supervisor', 'university', 'college', 'department', 'stage', 'year'].map((k) => [k, str(c[k])])),
+      participants: list(c.participants).map((x) => str(x)),
+      logo: imageRef(c.logo),
+    },
+    sections: list(raw.sections).map((s) => ({ title: str(s?.title), body: str(s?.body) })),
+    refs: str(raw.refs),
+    options: {
+      cover: bool(o.cover, true),
+      toc: bool(o.toc, true),
+      font: oneOf(o.font, REPORT_FONTS, REPORT_FONTS[0]),
+      size: oneOf(o.size, REPORT_SIZES, 14),
+      spacing: within(o.spacing, 1, 2, 1.5),
+    },
+  };
+}
+
+export const reportKey = (id) => REPORT + id;
+export const listReports = () =>
+  Object.keys(localStorage).filter((k) => k.startsWith(REPORT)).map((k) => parse(localStorage.getItem(k))).filter(Boolean)
+    .map(normalizeReport).sort((a, b) => b.updatedAt - a.updatedAt);
+export const loadReport = (id) => {
+  const raw = parse(localStorage.getItem(reportKey(id)));
+  return raw && normalizeReport(raw);
+};
+/** Throws when storage is full; callers show the message. */
+export function saveReport(r) {
+  r.updatedAt = Date.now();
+  localStorage.setItem(reportKey(r.id), JSON.stringify(r));
+}
+export const deleteReport = (id) => localStorage.removeItem(reportKey(id));
+export const reportName = (r) => r.cover.title.trim() || T.report.untitled;
+export const duplicateReport = (r) => saveReport(normalizeReport({ ...r, id: newId(), cover: { ...r.cover, title: reportName(r) + T.copySuffix } }));
+
+/** A new report, with the university from the last cover and the names from the last report. */
+export const createReport = () =>
+  normalizeReport({ cover: { ...createProject().cover, title: '', participants: listReports()[0]?.cover.participants ?? [''] }, sections: [{}] });
+
 export const getTheme = () => localStorage.getItem(THEME);
 export const setTheme = (t) => localStorage.setItem(THEME, t);
 
@@ -178,7 +237,8 @@ async function putImage(data, w, h) {
   return { id, w, h };
 }
 
-const projectImages = (p) => [p.cover.logo, ...p.slides.map((s) => s.image)].filter(Boolean).map((i) => i.id);
+const projectImages = (p) => [p.cover.logo, ...(p.slides ?? []).map((s) => s.image)] // a report has no slides
+  .filter(Boolean).map((i) => i.id);
 
 /** Loads a project's images into memory. */
 export async function loadImages(p) {
@@ -215,7 +275,7 @@ export async function addImage(file, isLogo = false) {
 
 /** Deletes images nothing uses. One day of grace protects an image just added in another tab. */
 export async function cleanImages() {
-  const used = new Set(listProjects().flatMap(projectImages));
+  const used = new Set([...listProjects(), ...listReports()].flatMap(projectImages));
   used.add(parse(localStorage.getItem(DEFAULTS))?.logo?.id);
   const rows = await store('readonly', (s) => s.getAll());
   const old = rows.filter((r) => !used.has(r.id) && Date.now() - r.time > 86400000);
