@@ -30,16 +30,33 @@ function makeBlock(kind, text, r, base) {
   return b;
 }
 
+/** A line of the text that starts a new page. */
+export const PAGE_BREAK = '---';
+const isBreak = (l) => /^-{3,}$/.test(l);
+
 function bodyBlocks(r, dir) {
-  const blocks = r.sections.flatMap((s) => [
-    ...textLines(s.title).slice(0, 1).map((t) => makeBlock('h1', t, r, dir)),
-    ...textLines(s.body).map((l) => {
+  const blocks = [];
+  let newPage = false;
+  const add = (kind, text) => {
+    blocks.push({ ...makeBlock(kind, text, r, dir), newPage: newPage && blocks.length > 0 });
+    newPage = false;
+  };
+  for (const s of r.sections) {
+    const lines = textLines(s.body);
+    if (lines.length && isBreak(lines[0])) newPage = true; // a break above the text takes the section's title with it
+    textLines(s.title).slice(0, 1).forEach((t) => add('h1', t));
+    lines.forEach((l, i) => {
+      if (isBreak(l)) {
+        if (i) newPage = true;
+        return;
+      }
       const [, mark, text] = l.match(/^(#{1,6}|[-•*])\s+(.+)$/) || [null, '', l];
-      return makeBlock(!mark ? 'p' : mark[0] === '#' ? 'h2' : 'bullet', text, r, dir);
-    }),
-  ]);
+      add(!mark ? 'p' : mark[0] === '#' ? 'h2' : 'bullet', text);
+    });
+  }
   const refs = textLines(r.refs);
-  if (refs.length) blocks.push(makeBlock('h1', T.report[dir].refs, r, dir), ...refs.map((t) => makeBlock('number', t, r, dir)));
+  if (refs.length) add('h1', T.report[dir].refs);
+  refs.forEach((t) => add('number', t));
   return blocks;
 }
 
@@ -57,6 +74,10 @@ function paginate(blocks, spacing) {
   blocks.forEach((b, i) => {
     const lh = lineHeight(b, spacing);
     number = b.kind === 'number' ? number + 1 : 0;
+    if (b.newPage) {
+      pages.push([]);
+      y = 0;
+    }
     if (y) y += b.before; // Word drops the space at the top of a page
     // A heading stays with the first line under it.
     let need = lh;
@@ -65,6 +86,7 @@ function paginate(blocks, spacing) {
       need = b.lines.length * lh;
       for (let j = i + 1; j < blocks.length; j++) {
         const next = blocks[j];
+        if (next.newPage) break;
         const heading = next.kind === 'h1' || next.kind === 'h2';
         need += blocks[j - 1].after + next.before + lineHeight(next, spacing) * (heading ? next.lines.length : 1);
         last = next;
@@ -104,7 +126,7 @@ function coverBlocks(r, dir) {
   for (let k = 1; ; k -= 0.1) {
     const blocks = groups.map((g) => g.map(([text, size, bold = false, logo, framed]) => {
       if (logo) {
-        const scale = Math.min(110 / logo.h, 160 / logo.w) * k;
+        const scale = Math.min(110 / logo.h, 160 / logo.w) * r.options.logoScale * k;
         return { kind: 'logo', logo, w: logo.w * scale, h: logo.h * scale, before: 0 };
       }
       const t = one(text);

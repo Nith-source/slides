@@ -85,7 +85,7 @@ ${JSON.stringify(part.map((s) => ({ title: s.title, body: s.body.split('\n') }))
 /** One paragraph per line, with the two marks report.js knows. */
 const body = (v) => (Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'string').flatMap((x) => x.split('\n')).map((x) => {
   const text = line(x);
-  if (!text) return '';
+  if (!text || /^\s*-{3,}\s*$/.test(x)) return ''; // a separator from the AI is not a page break
   return (/^\s*#{1,6}\s/.test(x) ? '## ' : /^\s*[-*•–]\s/.test(x) ? '- ' : '') + text;
 }).filter(Boolean).join('\n');
 

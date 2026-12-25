@@ -143,6 +143,7 @@ export function rememberDefaults(cover) {
 const REPORT = 'pb:report:';
 export const REPORT_FONTS = ['Times New Roman', 'Arial', 'Tahoma']; // the fonts slides.js can measure
 export const REPORT_SIZES = [12, 13, 14, 16];
+export const LOGO_SCALES = [0.7, 1, 1.5, 2];
 export const MAX_PAGES = 30;
 const within = (v, min, max, d) => (Number(v) >= min && Number(v) <= max ? Number(v) : d);
 
@@ -172,6 +173,7 @@ export function normalizeReport(v) {
       font: oneOf(o.font, REPORT_FONTS, REPORT_FONTS[0]),
       size: oneOf(o.size, REPORT_SIZES, 14),
       spacing: within(o.spacing, 1, 2, 1.5),
+      logoScale: oneOf(o.logoScale, LOGO_SCALES, 1),
     },
   };
 }

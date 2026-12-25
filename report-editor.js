@@ -1,10 +1,10 @@
 /** The page of one report: its length, cover, sections and format, with a preview of the Word pages. */
 import { T } from './strings.js';
 import { button, confirmDialog, dialog, h, iconButton, toast } from './ui.js';
-import { REPORT_FONTS, REPORT_SIZES, MAX_PAGES, images, rememberDefaults, reportName, saveReport } from './storage.js';
+import { LOGO_SCALES, REPORT_FONTS, REPORT_SIZES, MAX_PAGES, images, rememberDefaults, reportName, saveReport } from './storage.js';
 import { detectDir } from './slides.js';
 import { exportFiles, field, picture, section, segmented, toggle } from './editor.js';
-import { drawPage, fitPages, layoutReport } from './report.js';
+import { PAGE_BREAK, drawPage, fitPages, layoutReport } from './report.js';
 import { growReport } from './report-ai.js';
 import { buildDocx } from './docx.js';
 
@@ -159,6 +159,8 @@ function coverCard() {
           remember();
         }),
       })),
+      c.logo && [h('span', { class: 'field-label' }, R.logoSize),
+        segmented(R.logoSize, LOGO_SCALES.map((x, i) => [x, R.logoSizes[i]]), report.options.logoScale, (v) => change((x) => (x.options.logoScale = v)))],
     ]);
 }
 
@@ -168,11 +170,19 @@ function sectionCard(s, i) {
     r.sections.splice(to, 0, ...r.sections.splice(i, 1));
     opened.clear();
   });
+  const text = input(s, 'body', { multiline: 10 });
+  const breakPage = () => {
+    const at = text.value.slice(0, text.selectionStart).lastIndexOf('\n') + 1;
+    text.setRangeText(`${PAGE_BREAK}\n`, at, at, 'end');
+    text.dispatchEvent(new Event('input', { bubbles: true }));
+    text.focus();
+  };
   return h('details', { class: 'report-section', open: opened.has(i), ontoggle: (e) => (e.target.open ? opened.add(i) : opened.delete(i)) },
     h('summary', {}, name),
     h('div', { class: 'stack' },
       field(R.sectionTitle, input(s, 'title', { after: () => (name.textContent = s.title || R.section(i + 1)) })),
-      field(T.body, input(s, 'body', { multiline: 10 }), R.bodyHint),
+      field(T.body, text, R.bodyHint),
+      button(R.newPage, breakPage, { icon: 'add' }),
       h('div', { class: 'row' },
         iconButton('up', T.moveUp, () => move(i - 1), { disabled: !i }),
         iconButton('down', T.moveDown, () => move(i + 1), { disabled: i === report.sections.length - 1 }),

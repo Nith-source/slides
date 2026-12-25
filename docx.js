@@ -64,7 +64,7 @@ function bodyParagraph(b, toc) {
   const style = { h1: 'Heading1', h2: 'Heading2', bullet: 'ListParagraph', number: 'ListParagraph' }[b.kind];
   const list = { bullet: 1, number: 2 }[b.kind];
   const n = toc.indexOf(b) + 1;
-  return `<w:p><w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ''}${list ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${list}"/></w:numPr>` : ''}${bidi(b.dir)}${b.justify ? '<w:jc w:val="both"/>' : ''}</w:pPr>${n ? `<w:bookmarkStart w:id="${n}" w:name="_Toc${n}"/>` : ''}${runs(b.text, b.dir)}${n ? `<w:bookmarkEnd w:id="${n}"/>` : ''}</w:p>`;
+  return `<w:p><w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ''}${b.newPage ? '<w:pageBreakBefore/>' : ''}${list ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${list}"/></w:numPr>` : ''}${bidi(b.dir)}${b.newPage ? '<w:spacing w:before="0"/>' : ''}${b.justify ? '<w:jc w:val="both"/>' : ''}</w:pPr>${n ? `<w:bookmarkStart w:id="${n}" w:name="_Toc${n}"/>` : ''}${runs(b.text, b.dir)}${n ? `<w:bookmarkEnd w:id="${n}"/>` : ''}</w:p>`;
 }
 
 /** `layout` comes from layoutReport(r). */
